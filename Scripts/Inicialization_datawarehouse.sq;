@@ -1,0 +1,9 @@
+CREATE DATABASE AdventureWorks_DWH;
+use AdventureWorks_DWH;
+
+CREATE SCHEMA Staging;
+Go
+CREATE SCHEMA Datawarehouse;
+Go
+CREATE SCHEMA DataMart;
+Go
