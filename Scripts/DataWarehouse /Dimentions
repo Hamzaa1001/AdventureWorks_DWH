@@ -1,0 +1,347 @@
+-- ===================================================================
+-- DATA WAREHOUSE DIMENSIONS CREATION & POPULATION SCRIPT
+-- ===================================================================
+-- Purpose: Create and populate Dim tables from Staging layer in Datawarehouse Layer
+-- Notes: Surrogate keys are used for all Dim tables
+-- ===================================================================
+
+USE AdventureWorks_DWH;
+GO
+
+/* ===================================================================
+DimProduct
+Purpose: Stores all product-related attributes for analysis.
+Actions:
+- Drop table if exists
+- Create table with surrogate key
+- Insert product attributes from staging tables
+=================================================================== */
+IF OBJECT_ID('Datawarehouse.DimProduct', 'U') IS NOT NULL
+    DROP TABLE Datawarehouse.DimProduct;
+GO
+
+CREATE TABLE Datawarehouse.DimProduct
+(
+    ProductKey INT IDENTITY(1,1) PRIMARY KEY, -- Surrogate key
+    ProductID NVARCHAR(50) NOT NULL,          -- Natural key from source
+    ProductName NVARCHAR(100),
+    ProductNumber NVARCHAR(50),
+    FinishedGoodsFlag BIT,
+    Color NVARCHAR(20),
+    Size NVARCHAR(10),
+    SizeUnit NVARCHAR(20),
+    Weight DECIMAL(10,2),
+    WeightUnit NVARCHAR(20),
+    ProductLine NVARCHAR(10),
+    Class NVARCHAR(10),
+    Style NVARCHAR(10),
+    SubcategoryName NVARCHAR(50),
+    CategoryName NVARCHAR(50),
+    ModelName NVARCHAR(50),
+    ListPrice DECIMAL(10,2),
+    StandardCost DECIMAL(10,2),
+    IsActive BIT
+);
+GO
+
+-- Insert values into DimProduct
+INSERT INTO Datawarehouse.DimProduct (
+    ProductID,
+    ProductName,
+    Color,
+    Size,
+    Weight,
+    ProductLine,
+    CategoryName,
+    SubcategoryName,
+    SizeUnit,
+    WeightUnit,
+    ModelName
+)
+SELECT
+    p.ProductID,
+    p.Name AS ProductName,
+    ISNULL(p.Color, 'Unknown') AS Color,
+    ISNULL(p.Size, 0) AS Size,      -- numeric-safe
+    ISNULL(p.Weight, 0) AS Weight,  -- numeric-safe
+    ISNULL(p.ProductLine, 'Unknown') AS ProductLine,
+    ISNULL(pc.Name, 'Unknown') AS CategoryName,
+    ISNULL(psc.Name, 'Unknown') AS SubcategoryName,
+    ISNULL(su.Name, 'Unknown') AS SizeUnit,
+    ISNULL(wu.Name, 'Unknown') AS WeightUnit,
+    ISNULL(pm.Name, 'Unknown') AS ModelName
+FROM Staging.Production_Product p
+LEFT JOIN Staging.Product_Subcategory psc
+    ON p.ProductSubcategoryID = psc.ProductSubcategoryID
+LEFT JOIN Staging.Product_Category pc
+    ON psc.ProductCategoryID = pc.ProductCategoryID
+LEFT JOIN Staging.Product_Model pm
+    ON p.ProductModelID = pm.ProductModelID
+LEFT JOIN Staging.UnitMeasure su
+    ON p.SizeUnitMeasureCode = su.UnitMeasureCode
+LEFT JOIN Staging.UnitMeasure wu
+    ON p.WeightUnitMeasureCode = wu.UnitMeasureCode;
+GO
+
+/* ===================================================================
+DimDate
+Purpose: Stores date attributes to enable time-based analysis
+Actions:
+- Drop table if exists
+- Create table
+- Populate all dates from 2000-01-01 to 2030-12-31
+=================================================================== */
+IF OBJECT_ID('Datawarehouse.DimDate', 'U') IS NOT NULL
+    DROP TABLE datawarehouse.DimDate;
+GO
+
+CREATE TABLE Datawarehouse.DimDate
+(
+    DateKey INT PRIMARY KEY,       -- YYYYMMDD
+    FullDate DATE,
+    DayNumber INT,
+    MonthNumber INT,
+    MonthName NVARCHAR(20),
+    QuarterNumber INT,
+    YearNumber INT,
+    WeekOfYear INT,
+    IsWeekend BIT
+);
+GO
+
+DECLARE @StartDate DATE = '2000-01-01';
+DECLARE @EndDate DATE = '2030-12-31';
+
+WHILE @StartDate <= @EndDate
+BEGIN
+    INSERT INTO Datawarehouse.DimDate
+    SELECT
+        CONVERT(INT, FORMAT(@StartDate, 'yyyyMMdd')),
+        @StartDate,
+        DAY(@StartDate),
+        MONTH(@StartDate),
+        DATENAME(MONTH, @StartDate),
+        DATEPART(QUARTER, @StartDate),
+        YEAR(@StartDate),
+        DATEPART(WEEK, @StartDate),
+        CASE WHEN DATENAME(WEEKDAY, @StartDate) IN ('Saturday','Sunday') THEN 1 ELSE 0 END;
+
+    SET @StartDate = DATEADD(DAY, 1, @StartDate);
+END
+GO
+
+/* ===================================================================
+DimVendor
+Purpose: Stores all vendor-related information for procurement analysis
+Actions:
+- Drop and create table
+- Populate from Staging.Vendor
+=================================================================== */
+IF OBJECT_ID('DataWarehouse.DimVendor', 'U') IS NOT NULL
+    DROP TABLE DataWarehouse.DimVendor;
+GO
+
+CREATE TABLE DataWarehouse.DimVendor (
+    VendorKey INT IDENTITY(1,1) PRIMARY KEY,
+    VendorID INT,
+    VendorName NVARCHAR(100),
+    AccountNumber NVARCHAR(50),
+    CreditRating INT,
+    IsActive BIT,
+    StartDate DATE,
+    EndDate DATE
+);
+
+-- Insert values
+INSERT INTO DataWarehouse.DimVendor (
+    VendorID,
+    VendorName,
+    AccountNumber,
+    CreditRating,
+    IsActive,
+    StartDate,
+    EndDate
+)
+SELECT
+    v.BusinessEntityID,
+    v.Name,
+    v.AccountNumber,
+    v.CreditRating,
+    1 AS IsActive,
+    GETDATE() AS StartDate,
+    NULL AS EndDate
+FROM Staging.Vendor v;
+
+/* ===================================================================
+DimStore
+Purpose: Stores retail store information along with territory and currency
+Actions:
+- Create table if not exists
+- Empty table before inserting
+- Insert store details with join on territory
+=================================================================== */
+IF OBJECT_ID('Datawarehouse.DimStore', 'U') IS NULL
+BEGIN
+    CREATE TABLE Datawarehouse.DimStore
+    (
+        store_key INT IDENTITY(1,1) PRIMARY KEY,
+        store_id INT,
+        store_name NVARCHAR(255),
+        sales_person_id INT,
+        territory_id INT,
+        territory_name NVARCHAR(255),
+        country_region_code NVARCHAR(10),
+        currency_code NVARCHAR(10),
+        load_date DATETIME DEFAULT GETDATE()
+    );
+END
+GO
+
+-- Clear previous data
+TRUNCATE TABLE Datawarehouse.DimStore;
+GO
+
+-- Insert values
+INSERT INTO Datawarehouse.DimStore (
+    store_id,
+    store_name,
+    sales_person_id,
+    territory_id,
+    territory_name,
+    country_region_code,
+    currency_code
+)
+SELECT
+    s.BusinessEntityID,
+    s.Name,
+    s.SalesPersonID,
+    st.TerritoryID,
+    st.TerritoryName,
+    st.CountryRegionCode,
+    st.CurrencyCode
+FROM Staging.Sales_Store s
+LEFT JOIN 
+(
+    SELECT
+        t.TerritoryID,
+        t.Name AS TerritoryName,
+        t.CountryRegionCode, 
+        crc.CurrencyCode
+    FROM Staging.Sales_Territory t
+    LEFT JOIN Staging.CountaryRegionCurrency crc
+        ON t.CountryRegionCode = crc.CountryRegionCode
+) st
+    ON 1=1; -- adjust logic if needed
+
+/* ===================================================================
+DimTerritory
+Purpose: Stores sales territory information
+Actions:
+- Create or truncate table
+- Insert from staging tables
+=================================================================== */
+IF OBJECT_ID('Datawarehouse.DimTerritory', 'U') IS NOT NULL
+BEGIN
+    TRUNCATE TABLE Datawarehouse.DimTerritory;
+END
+ELSE
+BEGIN
+    CREATE TABLE datawarehouse.DimTerritory (
+        TerritoryKey INT IDENTITY(1,1) PRIMARY KEY,
+        TerritoryID INT,
+        TerritoryName NVARCHAR(100),
+        TerritoryGroup NVARCHAR(50),
+        CountryRegionCode NVARCHAR(10),
+        CurrencyCode NVARCHAR(10)
+    );
+END
+GO
+
+-- Insert values
+INSERT INTO Datawarehouse.DimTerritory (
+    TerritoryID,
+    TerritoryName,
+    TerritoryGroup,
+    CountryRegionCode,
+    CurrencyCode
+)
+SELECT
+    st.TerritoryID,
+    st.Name AS TerritoryName,
+    st.[Group] AS TerritoryGroup,
+    st.CountryRegionCode,
+    crc.CurrencyCode
+FROM Staging.Sales_Territory st
+LEFT JOIN Staging.CountaryRegionCurrency crc
+    ON st.CountryRegionCode = crc.CountryRegionCode;
+GO
+
+/* ===================================================================
+DimCurrency
+Purpose: Stores currency codes and names
+Actions:
+- Create or truncate table
+- Insert from staging.Currency
+=================================================================== */
+IF OBJECT_ID('Datawarehouse.DimCurrency', 'U') IS NOT NULL
+BEGIN
+    TRUNCATE TABLE Datawarehouse.DimCurrency;
+END
+ELSE
+BEGIN
+    CREATE TABLE Datawarehouse.DimCurrency (
+        CurrencyKey INT IDENTITY(1,1) PRIMARY KEY,
+        CurrencyCode NVARCHAR(10),
+        CurrencyName NVARCHAR(50),
+        ModifiedDate DATETIME
+    );
+END
+GO
+
+-- Insert values
+INSERT INTO Datawarehouse.DimCurrency (
+    CurrencyCode,
+    CurrencyName,
+    ModifiedDate
+)
+SELECT
+    c.CurrencyCode,
+    c.Name AS CurrencyName,
+    c.ModifiedDate
+FROM Staging.Currency c;
+GO
+
+/* ===================================================================
+DimTax
+Purpose: Stores tax rates and descriptions
+Actions:
+- Create or truncate table
+- Insert from staging.Tax_Rate
+=================================================================== */
+IF OBJECT_ID('Datawarehouse.DimTax', 'U') IS NOT NULL
+BEGIN
+    TRUNCATE TABLE Datawarehouse.DimTax;
+END
+ELSE
+BEGIN
+    CREATE TABLE Datawarehouse.DimTax (
+        TaxKey INT IDENTITY(1,1) PRIMARY KEY,
+        TaxName NVARCHAR(50),
+        TaxRate DECIMAL(5,2),
+        ModifiedDate DATETIME
+    );
+END
+GO
+
+-- Insert values
+INSERT INTO Datawarehouse.DimTax (
+    TaxName,
+    TaxRate,
+    ModifiedDate
+)
+SELECT
+    Name AS TaxName,
+    TaxRate,
+    ModifiedDate
+FROM Staging.Tax_Rate;
+GO
