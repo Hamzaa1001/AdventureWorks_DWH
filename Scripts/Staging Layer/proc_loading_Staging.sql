@@ -51,13 +51,8 @@ Notes:
 
 
 
-CREATE OR ALTER PROCEDURE Staging.load_Staging AS 
+CREATE OR ALTER PROCEDURE Staging.load_staging AS 
 BEGIN
-
-
-USE AdventureWorks_DWH;
-GO
-
 -- Production_Product
 IF OBJECT_ID('Staging.Production_Product', 'U') IS NOT NULL
 BEGIN
@@ -91,9 +86,9 @@ BEGIN
     INTO Staging.Production_Product
     FROM AdventureWorks2025.Production.Product;
 END
-GO
 
--- Product_Category
+
+-- Product_Catery
 IF OBJECT_ID('Staging.Product_Category', 'U') IS NOT NULL
 BEGIN
     TRUNCATE TABLE Staging.Product_Category;
@@ -106,7 +101,7 @@ BEGIN
     INTO Staging.Product_Category
     FROM AdventureWorks2025.Production.ProductCategory;
 END
-GO
+
 
 -- Product_Model
 IF OBJECT_ID('Staging.Product_Model', 'U') IS NOT NULL
@@ -121,7 +116,7 @@ BEGIN
     INTO Staging.Product_Model
     FROM AdventureWorks2025.Production.ProductModel;
 END
-GO
+
 
 -- Product_Inventory
 IF OBJECT_ID('Staging.Product_Inventory', 'U') IS NOT NULL
@@ -139,7 +134,7 @@ BEGIN
     INTO Staging.Product_Inventory
     FROM AdventureWorks2025.Production.ProductInventory;
 END
-GO
+
 
 -- UnitMeasure
 IF OBJECT_ID('Staging.UnitMeasure', 'U') IS NOT NULL
@@ -154,7 +149,7 @@ BEGIN
     INTO Staging.UnitMeasure
     FROM AdventureWorks2025.Production.UnitMeasure;
 END
-GO
+
 
 -- Product_CostHistory
 IF OBJECT_ID('Staging.Product_CostHistory', 'U') IS NOT NULL
@@ -171,7 +166,7 @@ BEGIN
     INTO Staging.Product_CostHistory
     FROM AdventureWorks2025.Production.ProductCostHistory;
 END
-GO
+
 
 -- Product_ListPriceHistory
 IF OBJECT_ID('Staging.Product_ListPriceHistory', 'U') IS NOT NULL
@@ -188,9 +183,9 @@ BEGIN
     INTO Staging.Product_ListPriceHistory
     FROM AdventureWorks2025.Production.ProductListPriceHistory;
 END
-GO
 
--- Product_Subcategory
+
+-- Product_Subcatery
 IF OBJECT_ID('Staging.Product_Subcategory', 'U') IS NOT NULL
 BEGIN
     TRUNCATE TABLE Staging.Product_Subcategory;
@@ -204,7 +199,7 @@ BEGIN
     INTO Staging.Product_Subcategory
     FROM AdventureWorks2025.Production.ProductSubcategory;
 END
-GO
+
 
 -- Vendor
 IF OBJECT_ID('Staging.Vendor', 'U') IS NOT NULL
@@ -221,7 +216,7 @@ BEGIN
     INTO Staging.Vendor
     FROM AdventureWorks2025.Purchasing.Vendor;
 END
-GO
+
 
 -- Product_Vendor
 IF OBJECT_ID('Staging.Product_Vendor', 'U') IS NOT NULL
@@ -234,7 +229,7 @@ BEGIN
     INTO Staging.Product_Vendor
     FROM AdventureWorks2025.Purchasing.ProductVendor;
 END
-GO
+
 
 -- Sales_Customer
 IF OBJECT_ID('Staging.Sales_Customer', 'U') IS NOT NULL
@@ -247,7 +242,7 @@ BEGIN
     INTO Staging.Sales_Customer
     FROM AdventureWorks2025.Sales.Customer;
 END
-GO
+
 
 -- Sales_OrderHeader
 IF OBJECT_ID('Staging.Sales_OrderHeader', 'U') IS NOT NULL
@@ -260,7 +255,7 @@ BEGIN
     INTO Staging.Sales_OrderHeader
     FROM AdventureWorks2025.Sales.SalesOrderHeader;
 END
-GO
+
 
 -- Sales_OrderDetail
 IF OBJECT_ID('Staging.Sales_OrderDetail', 'U') IS NOT NULL
@@ -273,7 +268,7 @@ BEGIN
     INTO Staging.Sales_OrderDetail
     FROM AdventureWorks2025.Sales.SalesOrderDetail;
 END
-GO
+
 
 -- Sales_Territory
 IF OBJECT_ID('Staging.Sales_Territory', 'U') IS NOT NULL
@@ -286,7 +281,7 @@ BEGIN
     INTO Staging.Sales_Territory
     FROM AdventureWorks2025.Sales.SalesTerritory;
 END
-GO
+
 
 -- Sales_Store
 IF OBJECT_ID('Staging.Sales_Store', 'U') IS NOT NULL
@@ -302,7 +297,7 @@ BEGIN
     INTO Staging.Sales_Store
     FROM AdventureWorks2025.Sales.Store;
 END
-GO
+
 
 -- CountryRegionCurrency
 IF OBJECT_ID('Staging.CountryRegionCurrency', 'U') IS NOT NULL
@@ -315,7 +310,7 @@ BEGIN
     INTO Staging.CountaryRegionCurrency
     FROM AdventureWorks2025.Sales.CountryRegionCurrency;
 END
-GO
+
 
 -- Currency
 IF OBJECT_ID('Staging.Currency', 'U') IS NOT NULL
@@ -328,7 +323,7 @@ BEGIN
     INTO Staging.Currency
     FROM AdventureWorks2025.Sales.Currency;
 END
-GO
+
 
 -- CurrencyRate
 IF OBJECT_ID('Staging.CurrencyRate', 'U') IS NOT NULL
@@ -341,7 +336,7 @@ BEGIN
     INTO Staging.CurrencyRate
     FROM AdventureWorks2025.Sales.CurrencyRate;
 END
-GO
+
 
 -- Tax_Rate
 IF OBJECT_ID('Staging.Tax_Rate', 'U') IS NOT NULL
@@ -354,7 +349,6 @@ BEGIN
     INTO Staging.Tax_Rate
     FROM AdventureWorks2025.Sales.SalesTaxRate;
 END
-GO
+ 
 
-
-END
+ END
