@@ -54,6 +54,12 @@ CREATE TABLE DataWarehouse.FactProductPrice (
 GO
 
 -- ======================================================================================
+-- Truncate FactSales before reload (Full Refresh strategy)
+-- ======================================================================================
+IF OBJECT_ID('DataWarehouse.FactProductPrice', 'U') IS NOT NULL
+    TRUNCATE TABLE DataWarehouse.FactProductPrice;
+GO
+-- ======================================================================================
 -- Insert ListPrice Historical Data
 -- ======================================================================================
 INSERT INTO DataWarehouse.FactProductPrice (
