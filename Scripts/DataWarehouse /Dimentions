@@ -284,32 +284,61 @@ Actions:
 - Insert from staging.Currency
 =================================================================== */
 IF OBJECT_ID('Datawarehouse.DimCurrency', 'U') IS NOT NULL
-BEGIN
-    TRUNCATE TABLE Datawarehouse.DimCurrency;
-END
-ELSE
-BEGIN
-    CREATE TABLE Datawarehouse.DimCurrency (
-        CurrencyKey INT IDENTITY(1,1) PRIMARY KEY,
-        CurrencyCode NVARCHAR(10),
-        CurrencyName NVARCHAR(50),
-        ModifiedDate DATETIME
-    );
-END
+    DROP TABLE Datawarehouse.DimCurrency;
 GO
 
--- Insert values
-INSERT INTO Datawarehouse.DimCurrency (
+CREATE TABLE Datawarehouse.DimCurrency
+(
+    CurrencyKey INT IDENTITY(1,1) PRIMARY KEY,   -- Surrogate key
+    CurrencyCode NVARCHAR(10) NOT NULL,          -- Business key
+    CurrencyName NVARCHAR(50),
+    CurrencyRateID INT,                          -- From CurrencyRate
+    AverageRate DECIMAL(10,4),
+    EndOfDayRate DECIMAL(10,4),
+    RateDate DATE,
+    ModifiedDate DATETIME
+);
+GO
+WITH LatestCurrencyRate AS
+(
+    SELECT
+        cr.CurrencyRateID,
+        cr.FromCurrencyCode,
+        cr.AverageRate,
+        cr.EndOfDayRate,
+        cr.CurrencyRateDate,
+        cr.ModifiedDate,
+        ROW_NUMBER() OVER (
+            PARTITION BY cr.FromCurrencyCode
+            ORDER BY cr.CurrencyRateDate DESC
+        ) AS rn
+    FROM Staging.CurrencyRate cr
+)
+INSERT INTO Datawarehouse.DimCurrency
+(
     CurrencyCode,
     CurrencyName,
+    CurrencyRateID,
+    AverageRate,
+    EndOfDayRate,
+    RateDate,
     ModifiedDate
 )
 SELECT
     c.CurrencyCode,
     c.Name AS CurrencyName,
+    lcr.CurrencyRateID,
+    lcr.AverageRate,
+    lcr.EndOfDayRate,
+    lcr.CurrencyRateDate,
     c.ModifiedDate
-FROM Staging.Currency c;
+FROM Staging.Currency c
+LEFT JOIN LatestCurrencyRate lcr
+    ON c.CurrencyCode = lcr.FromCurrencyCode
+    AND lcr.rn = 1;
 GO
+
+
 
 /* ===================================================================
 DimTax
