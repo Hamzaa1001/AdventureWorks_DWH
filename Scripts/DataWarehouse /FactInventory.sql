@@ -59,10 +59,19 @@ CREATE TABLE DataWarehouse.FactInventory (
 );
 GO
 
+  -- ======================================================================================
+-- Truncate FactSales before reload (Full Refresh strategy)
+-- ======================================================================================
+IF OBJECT_ID('DataWarehouse.FactInventory', 'U') IS NOT NULL
+    TRUNCATE TABLE DataWarehouse.FactInventory;
+GO
+
 -- ======================================================================================
 -- Load Inventory Snapshot Data
 -- ======================================================================================
-INSERT INTO DataWarehouse.FactInventory (
+
+  
+  INSERT INTO DataWarehouse.FactInventory (
     product_key,
     product_id,
     location_id,
